@@ -1,0 +1,20 @@
+select
+    provider,
+    game_id,
+    action_id,
+    original_event_id,
+    period_id,
+    time_seconds,
+    team_id,
+    cast(player_id as bigint) as player_id,
+    start_x,
+    start_y,
+    end_x,
+    end_y,
+    type_id,
+    type_name,
+    result_id,
+    result_name,
+    bodypart_id,
+    bodypart_name
+from {{ source('statsbomb', 'actions') }}
