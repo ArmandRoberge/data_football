@@ -18,3 +18,8 @@ sources:
       - name: players
       - name: events
       - name: actions
+  - name: models
+    meta:
+      external_location: "../data/models/{name}.parquet"
+    tables:
+      - name: xg

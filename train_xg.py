@@ -1,4 +1,6 @@
 """Train xG models on Wyscout shots; evaluate on held-out Wyscout and on StatsBomb; benchmark statsbomb_xg."""
+from pathlib import Path
+
 import duckdb
 import matplotlib
 
@@ -51,6 +53,17 @@ md += "StatsBomb rows use a model fit on all Wyscout. Lower is better. Wyscout a
 md += table.to_markdown(index=False, floatfmt=".4f") + "\n"
 open("reports/xg_metrics.md", "w").write(md)
 print(md)
+
+# xg_model = logistic: as good as boosting on Wyscout and better on StatsBomb. Wyscout values are
+# out-of-fold, StatsBomb values come from a model that never saw StatsBomb. Penalties get no xg_model.
+name = "logistic (distance, angle, header)"
+out = pd.concat([
+    wy[["provider", "game_id", "action_id"]].assign(xg_model=preds["Wyscout held-out"][name].values),
+    sb[["provider", "game_id", "action_id"]].assign(xg_model=preds["StatsBomb"][name]),
+])
+Path("data/models").mkdir(parents=True, exist_ok=True)
+out.to_parquet("data/models/xg.parquet", index=False)
+print(f"data/models/xg.parquet: {len(out)} rows")
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 5), sharey=True)
 for ax, (data, by_model) in zip(axes, preds.items()):

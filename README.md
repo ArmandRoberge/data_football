@@ -7,8 +7,10 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself). Need
 
 ```
 uv sync
-uv run python ingest.py                          # ~2 min: StatsBomb -> data/raw/statsbomb/*.parquet
-cd dbt && uv run dbt build --profiles-dir .      # builds ../football.duckdb and runs all tests
+uv run python ingest.py                          # ~12 min: StatsBomb + Wyscout -> data/raw/<provider>/*.parquet
+cd dbt && uv run dbt build --profiles-dir .      # builds ../football.duckdb and runs all tests (xg_model still null)
+cd .. && uv run python train_xg.py               # xG models -> data/models/xg.parquet, reports/
+cd dbt && uv run dbt build --profiles-dir .      # second build fills fct_shots.xg_model
 ```
 `--profiles-dir .` keeps dbt from picking up a `DBT_PROFILES_DIR` set elsewhere. Competitions are listed in `config.yml`; `ingest.py --dry-run` lists the games.
 

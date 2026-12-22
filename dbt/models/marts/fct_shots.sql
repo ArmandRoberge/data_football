@@ -1,3 +1,7 @@
+-- xg_model comes from train_xg.py, which itself reads fct_shot_features, so a fresh clone needs two dbt
+-- builds: the first leaves xg_model null (no xg.parquet yet), the second fills it.
+{% set has_xg = execute and run_query("select count(*) from glob('../data/models/xg.parquet')").columns[0][0] > 0 %}
+
 with actions as (
     select
         *,
@@ -33,10 +37,15 @@ select
     a.type_name = 'shot_penalty' as is_penalty,
     e.statsbomb_xg,
     e.technique,
+    {% if has_xg %}x.xg_model{% else %}cast(null as double){% endif %} as xg_model,
     e.shot_freeze_frame as freeze_frame,
     a.previous_action_type
 from actions a
 left join events e
     on e.provider = a.provider and e.game_id = a.game_id and e.event_id = a.original_event_id
+{% if has_xg %}
+left join {{ source('models', 'xg') }} x
+    on x.provider = a.provider and x.game_id = a.game_id and x.action_id = a.action_id
+{% endif %}
 where a.type_name in ('shot', 'shot_freekick', 'shot_penalty')
   and a.period_id != 5
