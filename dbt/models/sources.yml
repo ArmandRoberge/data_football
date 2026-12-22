@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: statsbomb
+    meta:
+      external_location: "../data/raw/statsbomb/{name}.parquet"
+    tables:
+      - name: games
+      - name: teams
+      - name: players
+      - name: events
+      - name: actions
