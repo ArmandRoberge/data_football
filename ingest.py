@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 from socceraction.data.statsbomb import StatsBombLoader
-from socceraction.spadl import add_names
+from socceraction.spadl import add_names, play_left_to_right
 from socceraction.spadl.statsbomb import convert_to_actions
 
 warnings.filterwarnings("ignore")  # statsbombpy NoAuthWarning on every call
@@ -42,7 +42,9 @@ def main():
         teams.append(loader.teams(g.game_id))
         players.append(loader.players(g.game_id))
         events.append(ev)
-        actions.append(add_names(convert_to_actions(ev, g.home_team_id)))
+        # SPADL puts the away team right-to-left; flip so every team attacks left-to-right
+        acts = add_names(convert_to_actions(ev, g.home_team_id))
+        actions.append(play_left_to_right(acts, g.home_team_id))
         print(f"\r{i}/{len(games)}", end="", file=sys.stderr)
     print(file=sys.stderr)
 
