@@ -30,4 +30,8 @@ Source: [StatsBomb Open Data](https://github.com/statsbomb/open-data), free for 
 Terms: [README terms](https://github.com/statsbomb/open-data#terms--conditions) and [LICENSE.pdf](https://github.com/statsbomb/open-data/blob/master/LICENSE.pdf).
 
 Attribution: data provided by StatsBomb. If you publish, share or distribute anything based on it, state StatsBomb as the source and use their logo from the [Media Pack](https://statsbomb.com/media-pack/).
-This repo contains no StatsBomb data; `data/` is git-ignored.
+
+Source: [Wyscout public soccer match event dataset](https://doi.org/10.6084/m9.figshare.c.4415000.v2) (figshare; 2017/18 top-five leagues, Euro 2016, World Cup 2018).
+Licence: CC BY 4.0, as stated in the data paper (the figshare records carry no licence field). Attribution: Pappalardo, L., Cintia, P., Rossi, A. et al. A public data set of spatio-temporal match events in soccer competitions. *Sci Data* 6, 236 (2019), [doi:10.1038/s41597-019-0247-7](https://doi.org/10.1038/s41597-019-0247-7). Changes: converted to SPADL and Parquet.
+
+This repo contains no StatsBomb or Wyscout data; `data/` is git-ignored.

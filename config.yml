@@ -1,4 +1,14 @@
-provider: statsbomb
-competitions:
-  - {name: UEFA Euro 2024, competition_id: 55, season_id: 282}
-  - {name: 1. Bundesliga 2023/24, competition_id: 9, season_id: 281}
+statsbomb:
+  competitions:
+    - {name: UEFA Euro 2024, competition_id: 55, season_id: 282}
+    - {name: 1. Bundesliga 2023/24, competition_id: 9, season_id: 281}
+wyscout:
+  # names as listed by PublicWyscoutLoader.competitions(); ids are looked up at run time
+  competitions:
+    - Italian first division
+    - English first division
+    - Spanish first division
+    - French first division
+    - German first division
+    - European Championship
+    - World Cup
