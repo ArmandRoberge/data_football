@@ -1,0 +1,53 @@
+version: 2
+# shortcut: single-column relationships ignore provider, fine while only one provider exists; revisit in phase B.
+models:
+  - name: dim_games
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - {name: game_id, data_tests: [not_null]}
+  - name: dim_teams
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - {name: team_id, data_tests: [not_null]}
+  - name: dim_players
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - {name: player_id, data_tests: [not_null]}
+  - name: fct_player_minutes
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - name: game_id
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_games'), field: game_id}}}]
+      - name: player_id
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_players'), field: player_id}}}]
+  - name: fct_actions
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - name: game_id
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_games'), field: game_id}}}]
+      - {name: action_id, data_tests: [not_null]}
+      - name: player_id
+        data_tests: [{relationships: {arguments: {to: ref('dim_players'), field: player_id}}}]
+      - name: type_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [pass, cross, throw_in, freekick_crossed, freekick_short, corner_crossed, corner_short, take_on, foul, tackle, interception, shot, shot_penalty, shot_freekick, keeper_save, keeper_claim, keeper_punch, keeper_pick_up, clearance, bad_touch, non_action, dribble, goalkick]
+      - name: result_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [fail, success, offside, owngoal, yellow_card, red_card]
+      - name: bodypart_name
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [foot, head, other, head/other, foot_left, foot_right]
+  - name: fct_shots
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - name: game_id
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_games'), field: game_id}}}]
+      - {name: action_id, data_tests: [not_null]}
+      - name: player_id
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_players'), field: player_id}}}]
