@@ -8,7 +8,7 @@ dependencies = [
     "dbt-duckdb>=1.12.0",
     "multimethod<2",
     "pandas>=2.3.3",
-    "pyarrow>=27.0.0",
+    "pyarrow<22",
     "pyyaml>=6.0.5",
     "socceraction[statsbomb]>=1.5",
 ]
