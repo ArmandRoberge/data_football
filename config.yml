@@ -1,0 +1,4 @@
+provider: statsbomb
+competitions:
+  - {name: UEFA Euro 2024, competition_id: 55, season_id: 282}
+  - {name: 1. Bundesliga 2023/24, competition_id: 9, season_id: 281}
