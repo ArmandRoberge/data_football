@@ -15,6 +15,7 @@ select
         json_extract_string(extra, '$.bad_behaviour.card.name')
     ) as card_name,
     cast(json_extract(extra, '$.shot.statsbomb_xg') as double) as statsbomb_xg,
+    json_extract_string(extra, '$.shot.technique.name') as technique,
     cast(json_extract(extra, '$.shot.freeze_frame') as varchar) as shot_freeze_frame,
     freeze_frame_360
 from {{ source('statsbomb', 'events') }}

@@ -1,0 +1,20 @@
+select
+    provider,
+    game_id,
+    action_id,
+    cast(original_event_id as varchar) as original_event_id,
+    period_id,
+    time_seconds,
+    team_id,
+    player_id,
+    start_x,
+    start_y,
+    end_x,
+    end_y,
+    type_id,
+    type_name,
+    result_id,
+    result_name,
+    bodypart_id,
+    bodypart_name
+from {{ source('wyscout', 'actions') }}

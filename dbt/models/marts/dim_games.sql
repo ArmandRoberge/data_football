@@ -1,3 +1,15 @@
+with games as (
+    select * from {{ ref('stg_statsbomb__games') }}
+    union all by name
+    select * from {{ ref('stg_wyscout__games') }}
+),
+
+teams as (
+    select * from {{ ref('stg_statsbomb__teams') }}
+    union all by name
+    select * from {{ ref('stg_wyscout__teams') }}
+)
+
 select
     g.provider,
     g.game_id,
@@ -14,6 +26,6 @@ select
     g.away_score,
     g.venue,
     g.referee
-from {{ ref('stg_statsbomb__games') }} g
-left join {{ ref('stg_statsbomb__teams') }} h on h.provider = g.provider and h.team_id = g.home_team_id
-left join {{ ref('stg_statsbomb__teams') }} a on a.provider = g.provider and a.team_id = g.away_team_id
+from games g
+left join teams h on h.provider = g.provider and h.team_id = g.home_team_id
+left join teams a on a.provider = g.provider and a.team_id = g.away_team_id

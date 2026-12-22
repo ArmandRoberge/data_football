@@ -9,3 +9,12 @@ sources:
       - name: players
       - name: events
       - name: actions
+  - name: wyscout
+    meta:
+      external_location: "../data/raw/wyscout/{name}.parquet"
+    tables:
+      - name: games
+      - name: teams
+      - name: players
+      - name: events
+      - name: actions

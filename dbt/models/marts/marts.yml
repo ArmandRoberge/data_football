@@ -27,7 +27,11 @@ models:
         data_tests: [not_null, {relationships: {arguments: {to: ref('dim_games'), field: game_id}}}]
       - {name: action_id, data_tests: [not_null]}
       - name: player_id
-        data_tests: [{relationships: {arguments: {to: ref('dim_players'), field: player_id}}}]
+        data_tests:
+          # Wyscout player 107623 acts in game 2057988 but is missing from that game's lineup (source defect)
+          - relationships:
+              arguments: {to: ref('dim_players'), field: player_id}
+              config: {where: "player_id != 107623"}
       - name: type_name
         data_tests:
           - accepted_values:
