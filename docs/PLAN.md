@@ -3,7 +3,7 @@ StatsBomb open data -> Parquet -> DuckDB, modelled with dbt into clean action an
 Foundation for xG/action value (B-C), tactical (D), semantic layer + agent (E).
 
 ## Done when
-- `uv run python ingest.py && cd dbt && uv run dbt build` rebuilds from an empty data/ folder
+- `uv run python ingest.py && cd dbt && uv run dbt build --profiles-dir .` rebuilds from an empty data/ folder
 - All dbt tests pass, incl. goals reconciliation
 - One SQL query returns every shot with context (provider, game, team, player, minute, x/y, body part,
   previous action, statsbomb_xg)

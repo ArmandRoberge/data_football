@@ -2,7 +2,28 @@
 
 Personal football analytics project: StatsBomb open data -> Parquet -> DuckDB, modelled with dbt.
 
-Setup: see docs/PLAN.md
+## Quickstart
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself). Needs internet on first ingest.
+
+```
+uv sync
+uv run python ingest.py                          # ~2 min: StatsBomb -> data/raw/statsbomb/*.parquet
+cd dbt && uv run dbt build --profiles-dir .      # builds ../football.duckdb and runs all tests
+```
+`--profiles-dir .` keeps dbt from picking up a `DBT_PROFILES_DIR` set elsewhere. Competitions are listed in `config.yml`; `ingest.py --dry-run` lists the games.
+
+Every shot with context:
+```sql
+select s.provider, g.home_team_name || ' v ' || g.away_team_name as game, t.team_name, p.player_name,
+       s.minute, s.x, s.y, s.bodypart_name, s.previous_action_type, s.statsbomb_xg, s.is_goal
+from fct_shots s
+join dim_games g using (provider, game_id)
+join dim_teams t using (provider, team_id)
+join dim_players p using (provider, player_id);
+```
+Run it with `uv run python -c "import duckdb; print(duckdb.connect('football.duckdb').sql('...'))"` or any DuckDB client on `football.duckdb`.
+
+Design and build steps: docs/PLAN.md
 
 ## Data
 Source: [StatsBomb Open Data](https://github.com/statsbomb/open-data), free for research and genuine football-analytics interest.
