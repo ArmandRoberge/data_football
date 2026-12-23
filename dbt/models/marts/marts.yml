@@ -106,3 +106,11 @@ models:
       - {name: key_passes_p90, data_tests: [not_null]}
       - {name: tackles_p90, data_tests: [not_null]}
       - {name: vaep_p90, data_tests: [not_null]}
+
+  - name: player_season_percentiles
+    columns:
+      - name: provider
+        data_tests: [not_null]
+      - name: percentile
+        data_tests:
+          - not_null
