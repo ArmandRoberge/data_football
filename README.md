@@ -39,6 +39,8 @@ group by all order by shots desc;
 ```
 Figures: `uv run python plots.py` writes the shot maps and the xG scatter to `reports/`.
 
+App (local only until the data licences allow redistribution): `uv run streamlit run app.py` (Rankings and Player pages); headless check: `uv run python test_app.py`.
+
 Design and build steps: docs/PLAN.md
 
 ## Data

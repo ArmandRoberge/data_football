@@ -22,7 +22,7 @@ Traps: never rate an action with a model that saw its game; rank within one prov
 only; show offensive and defensive VAEP separately; non-penalty ratings; app stays local (data licences).
 
 ## Status and deviations (added by the implementation session)
-Done: C1 (xT), C2 (VAEP), C3 (fct_action_values, player_season_ratings). Remaining: app (C4).
+Done: C1 (xT), C2 (VAEP), C3 (fct_action_values, player_season_ratings), C4 (app).
 - Three scripts instead of value_actions.py: train_xt.py, vaep_data.py (features, labels), train_vaep.py (models, values).
 - xT is null (not 0) outside successful pass/dribble/cross; negative for backward moves.
 - Wyscout is cross-fitted with 5 folds by game_id (text: 2); StatsBomb is rated by a model fit on all Wyscout.
@@ -38,3 +38,5 @@ Done: C1 (xT), C2 (VAEP), C3 (fct_action_values, player_season_ratings). Remaini
 - C3: competition names/types come from the seed dbt/seeds/competitions.csv; thresholds are dbt vars (900 / 270).
   player_season_ratings is player x competition-season (a player moving teams mid-season is one row). Wyscout rows with null
   minutes (32) are ignored on both sides of the minutes-match test. Check: top of La Liga 2017/18 by VAEP p90 is Messi 1.11.
+- C4: plots.py now exposes functions (shot_map_all, shot_map_xg, xg_scatter, vaep_zone_heatmap) used by app.py; `python plots.py` still writes the PNGs.
+  test_app.py (Streamlit AppTest, no extra dependency) checks load time < 5 s and that the ranking top row and a player's p90 numbers match SQL.
