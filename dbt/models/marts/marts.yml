@@ -92,6 +92,7 @@ models:
     columns:
       - {name: provider, data_tests: [not_null]}
       - {name: player_id, data_tests: [not_null]}
+      - {name: team_id, data_tests: [not_null]}
       - name: role
         data_tests:
           - not_null

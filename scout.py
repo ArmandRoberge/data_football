@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 from nicegui import app, ui
 
 import plots
+import recruit
 import report
 
 CON = report.connect()
@@ -50,6 +51,7 @@ def shell(title=None, subtitle=None):
             ui.link("\u26bd Scouting", "/").classes("text-white text-lg font-bold no-underline")
             ui.link("Players", "/").classes("text-white no-underline opacity-80")
             ui.link("Compare", "/compare").classes("text-white no-underline opacity-80")
+            ui.link("Recruitment", "/recruit").classes("text-white no-underline opacity-80")
         ui.switch("Dark", on_change=lambda e: dark.set_value(e.value)).props("color=white dense").classes("text-white")
     if title:
         ui.label(title).classes("text-3xl font-bold mt-2")
@@ -242,6 +244,90 @@ def compare(a: str = "", b: str = ""):
     sa.on_value_change(draw)
     sb.on_value_change(draw)
     draw()
+    footer()
+
+
+@ui.page("/recruit")
+def recruit_page():
+    shell("Recruitment search", "Pick a team and role: the app finds its weakest areas and ranks players from other teams who would fix them. "
+          "Fit = mean percentile on the chosen needs. No prices, contracts or nationality in the data.")
+    teams = q("select distinct provider, competition_id, season_id, team_id, team_name, competition_name, season_name from player_season_profile order by team_name")
+    topts = {f"{r.provider}/{r.competition_id}/{r.season_id}/{r.team_id}": f"{r.team_name} \u00b7 {r.competition_name} {r.season_name}" for r in teams.itertuples()}
+    first = next(k for k, v in topts.items() if v.startswith("FC Barcelona") and "Spanish" in v)
+    with ui.card().classes("w-full"):
+        with ui.row().classes("items-center gap-6"):
+            team = ui.select(topts, value=first, label="Team", with_input=True).props("outlined dense").classes("w-96")
+            role = ui.toggle(["DEF", "MID", "FWD"], value="DEF").props("no-caps unelevated dense")
+        needs_box = ui.row().classes("items-center gap-2")
+        with ui.row().classes("items-center gap-6"):
+            minutes = ui.number("Min. minutes", value=900, min=0, step=100).props("outlined dense").classes("w-32")
+            age_lo = ui.number("Age from", value=15, min=15, max=45).props("outlined dense").classes("w-28")
+            age_hi = ui.number("to", value=45, min=15, max=45).props("outlined dense").classes("w-24")
+            ctype = ui.toggle({None: "Any competition", "league": "Leagues", "tournament": "Tournaments"}, value=None).props("no-caps unelevated dense")
+            scope = ui.toggle({"season": "Same competition-season", "provider": "All seasons of this provider"}, value="season").props("no-caps unelevated dense")
+            own = ui.checkbox("Exclude own team", value=True)
+    gap_label = ui.label().classes("text-xs text-grey-7")
+    cols = [{"name": "player_name", "label": "Candidate", "field": "player_name", "align": "left", "sortable": True},
+            {"name": "team_name", "label": "Team", "field": "team_name", "align": "left"},
+            {"name": "comp", "label": "Competition", "field": "comp", "align": "left"},
+            {"name": "age", "label": "Age", "field": "age", "sortable": True}, {"name": "minutes", "label": "Min", "field": "minutes", "sortable": True},
+            {"name": "fit", "label": "Fit", "field": "fit", "sortable": True}, {"name": "upgrade", "label": "vs team", "field": "upgrade", "sortable": True},
+            {"name": "quality", "label": "Overall", "field": "quality", "sortable": True}]
+    table = ui.table(columns=cols, rows=[], row_key="k", pagination={"rowsPerPage": 20}).props("flat bordered dense-header").classes("w-full mt-2")
+    table.add_slot("body-cell-player_name", '<q-td :props="props"><b>{{ props.value }}</b></q-td>')
+    table.add_slot("body-cell-age", '<q-td :props="props">{{ props.value ?? "\u2013" }}</q-td>')
+    table.on("rowClick", lambda e: ui.navigate.to(f"/player/{e.args[1]['k']}"))
+    with ui.row().classes("items-center gap-4"):
+        note = ui.label().classes("text-xs text-grey-7")
+        csv_btn = ui.button("Export CSV", icon="download").props("outline dense")
+    state = {"df": None, "checks": {}, "weights": {}}
+
+    def current():
+        p, c, s, t = parse(team.value)
+        return p, c, s, t
+
+    def rebuild_needs(*_):
+        p, c, s, t = current()
+        tn, default = recruit.team_needs(CON.cursor(), p, c, s, t, role.value)
+        needs_box.clear()
+        state["checks"], state["weights"] = {}, {}
+        with needs_box:
+            ui.label("Needs (team percentile)").classes("font-bold")
+            for r in tn.head(8).itertuples():
+                state["weights"][r.metric] = 1
+                state["checks"][r.metric] = ui.checkbox(f"{plots.LABELS[r.metric]} ({r.team_pct:.0f})", value=r.metric in default, on_change=refresh)
+        gap_label.set_text("" if len(tn) else "This team has no players with this role above the minutes threshold.")
+        refresh()
+
+    def refresh(*_):
+        p, c, s, t = current()
+        needs = {m: state["weights"][m] for m, cb in state["checks"].items() if cb.value}
+        if not needs:
+            table.rows = []
+            note.set_text("Tick at least one need.")
+            return
+        df, base = recruit.rank_candidates(CON.cursor(), p, c, s, t, role.value, needs, min_minutes=minutes.value or 0,
+                                           age=(age_lo.value or 15, age_hi.value or 45), scope=scope.value, competition_type=ctype.value,
+                                           exclude_own=own.value, limit=50)
+        state["df"] = df
+        d = df.assign(k=[f"{r.provider}/{r.competition_id}/{r.season_id}/{r.player_id}" for r in df.itertuples()],
+                      comp=df.competition_name + " " + df.season_name, minutes=df.minutes.round().astype(int),
+                      age=df.age.astype("Int64").astype(object).where(df.age.notna(), None),
+                      fit=df.fit.round(0).astype(int), upgrade=df.upgrade.round(0).astype(int), quality=df.quality.round(0).astype(int))
+        table.rows = d.to_dict("records")
+        note.set_text(f"{len(df)} candidates. Fit = mean percentile on the ticked needs; 'vs team' = fit minus the team's top-3 players in this role "
+                      f"({base:.0f}). Percentiles are within each candidate's own peer group; never compare across providers.")
+
+    def export():
+        if state["df"] is not None:
+            ui.download.content(state["df"].to_csv(index=False), "recruitment_shortlist.csv")
+
+    csv_btn.on_click(export)
+    for c in (team, role):
+        c.on_value_change(rebuild_needs)
+    for c in (minutes, age_lo, age_hi, ctype, scope, own):
+        c.on_value_change(refresh)
+    rebuild_needs()
     footer()
 
 

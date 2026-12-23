@@ -40,6 +40,7 @@ group by all order by shots desc;
 Figures: `uv run python plots.py` writes the shot maps and the xG scatter to `reports/`.
 
 Scouting app (NiceGUI, local only until the data licences allow redistribution): `uv run python scout.py`, then open http://localhost:8080. Pages: player search, player profile (percentile pizza, shot map, VAEP heatmap, similar players, PDF report), compare two players. Stop it before `dbt build` (DuckDB allows one writer). One-page reports for a few players: `uv run python report.py` (writes to `renders/`).
+Recruitment search (`/recruit`, logic in `recruit.py`, self-check `uv run python recruit.py`): pick a team and role, tick its weakest areas, get ranked candidates from other teams (fit = mean percentile on the needs). No prices or contracts in the data; see docs/PLAN_RECRUIT.md.
 Caveats: historical data only (Wyscout 2016-18, StatsBomb 2023-24); role is derived from action positions; age exists for Wyscout only; defensive VAEP is noisy; VAEP is never compared across providers.
 
 Rankings dashboard in dbt Charts (optional, local only; install once with `uv tool install dbt-charts`): `dct --no-send-anonymous-usage-stats serve` or `... render charts/rankings.yml --format png`. It reads `football.duckdb` through `dbt_charts.yml`; dbt Charts sends anonymous usage stats unless you pass that flag.
