@@ -130,6 +130,87 @@ def compare_chart(a, b, names, subtitle=""):
     return fig
 
 
+# ---- ECharts option builders for the NiceGUI app (the PDF report keeps the matplotlib figures above) ----
+ROLE_COLORS = {"FWD": "#e5484d", "MID": "#3e63dd", "DEF": "#30a46c", "GK": "#f5a524"}
+
+
+def _fmt(metric, v):
+    return f"{v * 100:.0f}%" if metric == "pass_completion" else f"{v:.2f}"
+
+
+def _theme(dark):
+    return dict(text="#a3adbd" if dark else "#5b6473", grid="#2a323e" if dark else "#e6e8ec", strong="#e6e9ef" if dark else "#14171f")
+
+
+def pizza_option(pct, dark=False):
+    """Polar bar 'pizza': pct has metric, metric_group, percentile, value."""
+    t = _theme(dark)
+    pct = pct.assign(g=pct.metric_group.map(list(PALETTE).index)).sort_values(["g", "metric"], kind="stable")
+    data = [{"value": round(r.percentile, 1), "name": LABELS[r.metric], "raw": _fmt(r.metric, r.value),
+             "itemStyle": {"color": PALETTE[r.metric_group], "borderRadius": 3}} for r in pct.itertuples()]
+    return {
+        "animationDuration": 500,
+        "tooltip": {"trigger": "item", ":formatter": "p => `<b>${p.name}</b><br/>Percentile: ${p.value}<br/>Per 90: ${p.data.raw}`"},
+        "polar": {"radius": ["9%", "70%"]},
+        "angleAxis": {"type": "category", "data": [d["name"] for d in data], "startAngle": 90 + 180 / len(data),
+                      "axisLine": {"show": False}, "axisTick": {"show": False},
+                      "axisLabel": {"color": t["text"], "fontSize": 11, "margin": 8}},
+        "radiusAxis": {"min": 0, "max": 100, "axisLine": {"show": False}, "axisTick": {"show": False}, "axisLabel": {"show": False},
+                       "splitLine": {"lineStyle": {"color": t["grid"], "type": "dashed"}}},
+        "series": [{"type": "bar", "coordinateSystem": "polar", "data": data, "barCategoryGap": "6%", "showBackground": True,
+                    "backgroundStyle": {"color": t["grid"], "opacity": 0.45},
+                    "label": {"show": True, "position": "middle", "color": "#fff", "fontSize": 11, "fontWeight": 600,
+                              ":formatter": "p => p.value >= 14 ? Math.round(p.value) : ''"}}],
+    }
+
+
+def compare_option(a, b, names, dark=False):
+    """Dumbbell: a, b frames (metric, metric_group, percentile) over the same metrics."""
+    t = _theme(dark)
+    m = a.merge(b, on=["metric", "metric_group"], suffixes=("_a", "_b"))
+    m["g"] = m.metric_group.map(list(PALETTE).index)
+    m = m.sort_values(["g", "metric"], kind="stable")
+    cats = [LABELS[x] for x in m.metric]
+    lo = [min(x, y) for x, y in zip(m.percentile_a, m.percentile_b)]
+    hi = [abs(x - y) for x, y in zip(m.percentile_a, m.percentile_b)]
+    dot = lambda name, col, vals: {"name": name, "type": "scatter", "symbolSize": 13, "itemStyle": {"color": col},
+                                   "data": [[round(v, 1), c] for v, c in zip(vals, cats)], "z": 3,
+                                   "tooltip": {":formatter": "p => `${p.seriesName}<br/>${p.value[1]}: ${p.value[0]}`"}}
+    return {
+        "animationDuration": 400,
+        "legend": {"data": list(names), "top": 0, "textStyle": {"color": t["text"]}},
+        "tooltip": {"trigger": "item"},
+        "grid": {"left": 110, "right": 24, "top": 36, "bottom": 28},
+        "xAxis": {"type": "value", "min": 0, "max": 100, "axisLabel": {"color": t["text"]}, "splitLine": {"lineStyle": {"color": t["grid"]}}},
+        "yAxis": {"type": "category", "data": cats, "inverse": True, "axisLabel": {"color": t["text"], "fontSize": 12},
+                  "axisLine": {"show": False}, "axisTick": {"show": False}},
+        "series": [
+            {"type": "bar", "stack": "r", "data": lo, "itemStyle": {"color": "transparent"}, "silent": True, "barWidth": 4},
+            {"type": "bar", "stack": "r", "data": hi, "itemStyle": {"color": t["grid"] if not dark else "#3a4454"}, "silent": True, "barWidth": 4},
+            dot(names[0], "#e5484d", list(m.percentile_a)), dot(names[1], "#3e63dd", list(m.percentile_b)),
+        ],
+    }
+
+
+def needs_option(needs, selected, dark=False):
+    """Bars of the team's percentile per metric; needs has metric, metric_group, team_pct; selected = set of metrics."""
+    t = _theme(dark)
+    n = needs.head(10)
+    data = [{"value": round(r.team_pct, 1), "itemStyle": {"color": PALETTE[r.metric_group], "opacity": 1 if r.metric in selected else 0.3,
+                                                         "borderRadius": [0, 4, 4, 0]}} for r in n.itertuples()]
+    return {
+        "animationDuration": 300,
+        "tooltip": {"trigger": "item", ":formatter": "p => `${p.name}: ${p.value}`"},
+        "grid": {"left": 110, "right": 40, "top": 8, "bottom": 22},
+        "xAxis": {"type": "value", "min": 0, "max": 100, "axisLabel": {"color": t["text"]}, "splitLine": {"lineStyle": {"color": t["grid"]}}},
+        "yAxis": {"type": "category", "data": [LABELS[m] for m in n.metric], "inverse": True, "axisLabel": {"color": t["text"]},
+                  "axisLine": {"show": False}, "axisTick": {"show": False}},
+        "series": [{"type": "bar", "data": data, "barWidth": 14, "label": {"show": True, "position": "right", "color": t["text"]},
+                    "markLine": {"silent": True, "symbol": "none", "label": {"show": False}, "data": [{"xAxis": 50}],
+                                 "lineStyle": {"color": t["text"], "type": "dashed", "opacity": 0.6}}}],
+    }
+
+
 if __name__ == "__main__":
     con = duckdb.connect("football.duckdb", read_only=True)
     sb = con.sql("select x, y, is_goal from fct_shots where provider = 'statsbomb'").df()

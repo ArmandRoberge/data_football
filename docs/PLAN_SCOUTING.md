@@ -17,3 +17,5 @@ S6. Remove the Streamlit app and dependency; README.
 - S3: Wyscout team names had literal `\uXXXX` escapes; decoded in `ingest.py` (`unescape_names`) and the existing teams Parquet patched in place.
 - S5: UI reworked after a first look (search-first home, role badges, VAEP bars, 2x2 profile grid, similar-players list); checked by headless Chrome screenshots and HTTP status, not by hand in a browser.
 - S6: Streamlit removed. dbt Charts board unchanged.
+- UI redesign: custom design system (light/dark, `?dark=1` flag), AG Grid tables, ECharts pizza/dumbbell/needs charts, transparent SVG pitches, tabs on the profile, `display_name` (Wyscout nickname, else full name) as short player name. Team and competition names unchanged. Committed as one step for U2-U4. Checked by headless-Chrome screenshots (light, dark, GK, StatsBomb) and HTTP status; hover/animation not tested.
+- Fixed a crash for players without age (StatsBomb) in `report.header`.

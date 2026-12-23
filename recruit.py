@@ -53,7 +53,7 @@ def rank_candidates(con, provider, comp, season, team_id, role, needs, min_minut
         df = df[df.competition_type == competition_type]
     if exclude_own:
         df = df[df.team_id != team_id]
-    cols = ["player_name", "team_name", "competition_name", "season_name", "age", "minutes", "fit", "upgrade", "quality", *("pct_" + w.index),
+    cols = ["player_name", "display_name", "team_name", "competition_name", "season_name", "age", "minutes", "fit", "upgrade", "quality", *("pct_" + w.index),
             "provider", "competition_id", "season_id", "player_id"]
     return df.sort_values("fit", ascending=False).head(limit)[cols].reset_index(drop=True), base
 

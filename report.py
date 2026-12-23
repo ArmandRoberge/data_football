@@ -1,5 +1,6 @@
 """Scouting data access and the one-page player report. Read-only on football.duckdb."""
 import duckdb
+import pandas as pd
 import matplotlib
 
 matplotlib.use("Agg")
@@ -45,12 +46,12 @@ def similar_players(con, provider, comp, season, pid, n=10, all_seasons=False):
     z = z.div((z ** 2).sum(axis=1) ** 0.5, axis=0)  # unit rows: dot product = cosine
     me = z.loc[(comp, season, pid)]
     sim = (z @ me).drop((comp, season, pid)).nlargest(n).rename("similarity").reset_index()
-    names = con.execute("select provider, competition_id, season_id, player_id, player_name, team_name, competition_name, season_name, age, minutes from player_season_profile where provider = ?", [provider]).df()
+    names = con.execute("select provider, competition_id, season_id, player_id, player_name, display_name, team_name, competition_name, season_name, age, minutes from player_season_profile where provider = ?", [provider]).df()
     return sim.merge(names, on=["competition_id", "season_id", "player_id"]).sort_values("similarity", ascending=False)
 
 
 def header(prof):
-    age = "" if prof.age != prof.age else f" · age {int(prof.age)}"
+    age = "" if pd.isna(prof.age) else f" · age {int(prof.age)}"
     return (prof.player_name, f"{prof.team_name} · {prof.role}{age} · {prof.competition_name} {prof.season_name} · "
             f"{int(prof.minutes)} min ({prof.provider})")
 
