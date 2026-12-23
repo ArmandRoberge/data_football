@@ -15,5 +15,5 @@ S6. Remove the Streamlit app and dependency; README.
 - S2: 3 StatsBomb Bundesliga peer groups have < 10 players (warn test `percentile_peer_group`); percentiles there are unreliable. `xg_per_shot` is 0 for players without shots.
 - S3: the radar was replaced by a dumbbell chart (`compare_chart`): 16 metrics were unreadable on a radar.
 - S3: Wyscout team names had literal `\uXXXX` escapes; decoded in `ingest.py` (`unescape_names`) and the existing teams Parquet patched in place.
-- S5: no in-cell bars in the table, no per-player stats beyond the cards; checked by HTTP status and content/number match, not in a real browser.
+- S5: UI reworked after a first look (search-first home, role badges, VAEP bars, 2x2 profile grid, similar-players list); checked by headless Chrome screenshots and HTTP status, not by hand in a browser.
 - S6: Streamlit removed. dbt Charts board unchanged.

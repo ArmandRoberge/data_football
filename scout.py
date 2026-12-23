@@ -37,50 +37,68 @@ def parse(k):
     return p, int(c), int(s), int(i)
 
 
-def shell(title):
+ROLE_COLOR = {"FWD": "red-5", "MID": "blue-5", "DEF": "green-6", "GK": "amber-8"}
+
+
+def shell(title=None, subtitle=None):
     ui.colors(primary="#1b3a57")
+    ui.add_css(".nicegui-content{max-width:1280px;margin:0 auto;width:100%} body.body--light{background:#f4f6f9} "
+               ".q-table tbody tr{cursor:pointer} .q-table tbody tr:hover{background:rgba(27,58,87,.06)} .q-table th{font-weight:700}")
     dark = ui.dark_mode()
-    with ui.header().classes("items-center justify-between bg-primary"):
-        with ui.row().classes("items-center gap-6"):
-            ui.link("Scouting", "/").classes("text-white text-xl font-bold no-underline")
-            ui.link("Compare", "/compare").classes("text-white no-underline")
+    with ui.header().classes("items-center justify-between bg-primary px-6"):
+        with ui.row().classes("items-center gap-8"):
+            ui.link("\u26bd Scouting", "/").classes("text-white text-lg font-bold no-underline")
+            ui.link("Players", "/").classes("text-white no-underline opacity-80")
+            ui.link("Compare", "/compare").classes("text-white no-underline opacity-80")
         ui.switch("Dark", on_change=lambda e: dark.set_value(e.value)).props("color=white dense").classes("text-white")
-    ui.label(title).classes("text-2xl font-bold mt-4")
+    if title:
+        ui.label(title).classes("text-3xl font-bold mt-2")
+    if subtitle:
+        ui.label(subtitle).classes("text-grey-7 -mt-2")
 
 
 def footer():
-    ui.label(CAVEATS).classes("text-xs text-grey-7 mt-8")
+    ui.separator().classes("mt-8")
+    ui.label(CAVEATS).classes("text-xs text-grey-7")
 
 
 @ui.page("/")
 def home():
-    shell("Player search")
+    shell("Player scouting", "Percentile profiles, similar players and one-page reports. Pick a competition-season, then click a player.")
     prof = q("select * from player_season_profile")
     seasons = {f"{r.competition_name} {r.season_name} ({r.provider})": (r.provider, r.competition_id, r.season_id)
                for r in prof[["provider", "competition_id", "season_id", "competition_name", "season_name"]].drop_duplicates().itertuples()}
-    opts = {"All": "All", **{k: k for k in sorted(seasons)}}
-    with ui.row().classes("items-end gap-4 w-full"):
-        season = ui.select(opts, value="All", label="Competition-season").classes("w-72")
-        role = ui.select(["All", "FWD", "MID", "DEF", "GK"], value="All", label="Role").classes("w-28")
-        minutes = ui.number("Min. minutes", value=0, min=0, step=100).classes("w-32")
-        age = ui.range(min=15, max=45, value={"min": 15, "max": 45}).props("label-always").classes("w-48")
-        ui.label("Age (Wyscout only)").classes("text-xs text-grey-7")
-        search = ui.input("Name or team").classes("w-56")
-
+    first = next(k for k in sorted(seasons) if k.startswith("Spanish"))  # VAEP is provider-scaled: default to one competition-season
+    with ui.card().classes("w-full"):
+        with ui.row().classes("items-center gap-4 w-full no-wrap"):
+            search = ui.input(placeholder="Search a player or team").props("outlined dense clearable").classes("grow").props('prepend-icon=search')
+            season = ui.select({"All": "All competitions", **{k: k for k in sorted(seasons)}}, value=first, label="Competition-season").props("outlined dense").classes("w-80")
+        with ui.row().classes("items-center gap-6"):
+            role = ui.toggle(["All", "FWD", "MID", "DEF", "GK"], value="All").props("no-caps unelevated dense")
+            minutes = ui.number("Min. minutes", value=0, min=0, step=100).props("outlined dense").classes("w-32")
+            age_lo = ui.number("Age from", value=15, min=15, max=45).props("outlined dense").classes("w-28")
+            age_hi = ui.number("to", value=45, min=15, max=45).props("outlined dense").classes("w-24")
+            ui.label("Age: Wyscout only").classes("text-xs text-grey-7")
     cols = [
         {"name": "player_name", "label": "Player", "field": "player_name", "sortable": True, "align": "left"},
         {"name": "team_name", "label": "Team", "field": "team_name", "sortable": True, "align": "left"},
         {"name": "comp", "label": "Competition", "field": "comp", "sortable": True, "align": "left"},
-        {"name": "role", "label": "Role", "field": "role", "sortable": True},
+        {"name": "role", "label": "Role", "field": "role", "sortable": True, "align": "center"},
         {"name": "age", "label": "Age", "field": "age", "sortable": True},
         {"name": "minutes", "label": "Min", "field": "minutes", "sortable": True},
         {"name": "goals", "label": "Goals", "field": "goals", "sortable": True},
         {"name": "assists", "label": "Ast", "field": "assists", "sortable": True},
         {"name": "xg", "label": "xG", "field": "xg", "sortable": True},
         {"name": "xt_p90", "label": "xT/90", "field": "xt_p90", "sortable": True},
-        {"name": "vaep_p90", "label": "VAEP/90", "field": "vaep_p90", "sortable": True},
+        {"name": "vaep_p90", "label": "VAEP/90", "field": "vaep_p90", "sortable": True, "align": "left"},
     ]
-    table = ui.table(columns=cols, rows=[], row_key="k", pagination={"rowsPerPage": 25, "sortBy": "vaep_p90", "descending": True}).classes("w-full mt-2")
+    table = ui.table(columns=cols, rows=[], row_key="k", pagination={"rowsPerPage": 20, "sortBy": "vaep_p90", "descending": True}).props("flat bordered dense-header").classes("w-full mt-2")
+    table.add_slot("body-cell-player_name", '<q-td :props="props"><b>{{ props.value }}</b></q-td>')
+    table.add_slot("body-cell-role", '<q-td :props="props"><q-badge :color="{FWD:\'red-5\',MID:\'blue-5\',DEF:\'green-6\',GK:\'amber-8\'}[props.value]" :label="props.value" /></q-td>')
+    table.add_slot("body-cell-age", '<q-td :props="props">{{ props.value ?? "\u2013" }}</q-td>')
+    table.add_slot("body-cell-vaep_p90", '''<q-td :props="props"><div class="row items-center no-wrap" style="gap:8px">
+        <div style="width:60px;height:8px;background:#e3e8ee;border-radius:4px"><div :style="{width: Math.max(0, Math.min(100, props.row.vaep_pct)) + '%', height:'8px', background:'#1b3a57', borderRadius:'4px'}"></div></div>
+        <span>{{ props.value }}</span></div></q-td>''')
     table.on("rowClick", lambda e: ui.navigate.to(f"/player/{e.args[1]['k']}"))
     count = ui.label().classes("text-xs text-grey-7")
 
@@ -92,19 +110,21 @@ def home():
         if role.value != "All":
             d = d[d.role == role.value]
         d = d[d.minutes >= (minutes.value or 0)]
-        a = age.value
-        if a["min"] > 15 or a["max"] < 45:
-            d = d[d.age.between(a["min"], a["max"])]
+        lo, hi = age_lo.value or 15, age_hi.value or 45
+        if lo > 15 or hi < 45:
+            d = d[d.age.between(lo, hi)]
         t = (search.value or "").lower()
         if t:
             d = d[d.player_name.str.lower().str.contains(t, regex=False) | d.team_name.str.lower().str.contains(t, regex=False)]
-        d = d.assign(k=[key(r) for r in d.itertuples()], comp=d.competition_name + " " + d.season_name)
+        top = d.vaep_p90.max() if len(d) else 1
+        d = d.assign(k=[key(r) for r in d.itertuples()], comp=d.competition_name + " " + d.season_name,
+                     vaep_pct=(d.vaep_p90 / top * 100).round() if top > 0 else 0)
         d = d.assign(age=d.age.astype("Int64").astype(object).where(d.age.notna(), None), minutes=d.minutes.round().astype(int),
                      xg=d.xg.round(1), xt_p90=d.xt_p90.round(2), vaep_p90=d.vaep_p90.round(2))
-        table.rows = d[[c["field"] for c in cols] + ["k"]].to_dict("records")
-        count.set_text(f"{len(d)} player-seasons")
+        table.rows = d[[c["field"] for c in cols] + ["k", "vaep_pct"]].to_dict("records")
+        count.set_text(f"{len(d)} player-seasons. Click a column to sort. VAEP/90 bar is relative to the best player shown.")
 
-    for c in (season, role, minutes, age, search):
+    for c in (season, role, minutes, age_lo, age_hi, search):
         c.on_value_change(refresh)
     refresh()
     footer()
@@ -119,68 +139,82 @@ def player_pages(k):
 @ui.page("/player/{provider}/{comp}/{season}/{pid}")
 def player(provider: str, comp: int, season: int, pid: int):
     k = f"{provider}/{comp}/{season}/{pid}"
-    shell("Player profile")
+    shell()
     try:
         prof, pct, shots, acts = player_pages(k)
     except IndexError:
         ui.label("Player-season not found.")
         return
     name, sub = report.header(prof)
+    ui.link("\u2190 Back to search", "/").classes("text-sm")
     with ui.card().classes("w-full"):
         with ui.row().classes("items-center justify-between w-full"):
-            with ui.column().classes("gap-0"):
-                ui.label(name).classes("text-3xl font-bold")
+            with ui.column().classes("gap-1"):
+                with ui.row().classes("items-center gap-3"):
+                    ui.label(name).classes("text-3xl font-bold")
+                    ui.badge(prof.role, color=ROLE_COLOR[prof.role])
                 ui.label(sub).classes("text-grey-7")
             with ui.row():
-                ui.button("Download report (PDF)", icon="download", on_click=lambda: ui.download(f"/report/{k}.pdf"))
-                ui.button("Compare with…", icon="compare_arrows", on_click=lambda: ui.navigate.to(f"/compare?a={k}")).props("outline")
-    with ui.row().classes("w-full gap-4 mt-2"):
+                ui.button("Download report", icon="picture_as_pdf", on_click=lambda: ui.download(f"/report/{k}.pdf"))
+                ui.button("Compare with\u2026", icon="compare_arrows", on_click=lambda: ui.navigate.to(f"/compare?a={k}")).props("outline")
+    with ui.row().classes("w-full no-wrap gap-4"):
         for label, val in [("Goals", int(prof.goals)), ("Assists", int(prof.assists)), ("xG", f"{prof.xg:.1f}"),
-                           ("xT / 90", f"{prof.xt_p90:.2f}"), ("VAEP / 90", f"{prof.vaep_p90:.2f}")]:
-            with ui.card().classes("items-center px-6"):
+                           ("xT / 90", f"{prof.xt_p90:.2f}"), ("VAEP / 90", f"{prof.vaep_p90:.2f}"), ("Minutes", int(prof.minutes))]:
+            with ui.card().classes("items-center grow py-2"):
                 ui.label(str(val)).classes("text-2xl font-bold")
-                ui.label(label).classes("text-xs text-grey-7")
+                ui.label(label).classes("text-xs text-grey-7 uppercase")
     if len(pct):
         good, bad = report.strengths(pct)
-        with ui.row().classes("items-center gap-2 mt-2"):
-            ui.label("Strengths").classes("font-bold")
-            [ui.chip(t, color="green-2").props("text-color=green-10") for t in good]
-            ui.label("Weaknesses").classes("font-bold ml-4")
-            [ui.chip(t, color="red-2").props("text-color=red-10") for t in bad]
-    else:
-        ui.label("No percentile profile for goalkeepers in this version.").classes("text-grey-7")
-    with ui.row().classes("w-full no-wrap gap-4 mt-2 items-start"):
-        with ui.card().classes("w-1/2"):
+        with ui.card().classes("w-full"):
+            with ui.row().classes("items-center gap-2"):
+                ui.label("Strengths").classes("font-bold")
+                [ui.chip(t, color="green-2").props("text-color=green-10") for t in good]
+                ui.label("Weaknesses").classes("font-bold ml-6")
+                [ui.chip(t, color="red-2").props("text-color=red-10") for t in bad]
+    with ui.grid(columns=2).classes("w-full gap-4"):
+        with ui.card():
+            ui.label("Percentile profile").classes("text-lg font-bold")
             if len(pct):
-                img(plots.pizza(pct, "Percentile profile", f"vs {int(pct.peer_count.min())}+ {prof.role} peers, same provider and competition-season"))
-        with ui.column().classes("w-1/2"):
-            with ui.card().classes("w-full"):
-                img(plots.shot_map_xg(shots, f"Shots ({int(shots.is_goal.sum())} goals / {len(shots)}, no pens)"))
-            with ui.card().classes("w-full"):
-                img(plots.vaep_zone_heatmap(acts, "Summed VAEP by zone"))
+                ui.label(f"vs {int(pct.peer_count.min())}+ {prof.role} players, same provider and competition-season (min. minutes applied)").classes("text-xs text-grey-7")
+                img(plots.pizza(pct, "", ""))
+            else:
+                ui.label("No percentile profile for goalkeepers in this version.").classes("text-grey-7")
+        with ui.card():
+            ui.label("Shots").classes("text-lg font-bold")
+            ui.label(f"{int(shots.is_goal.sum())} goals from {len(shots)} shots, penalties excluded, sized by xG").classes("text-xs text-grey-7")
+            img(plots.shot_map_xg(shots, ""), "w-full")
+        with ui.card():
+            ui.label("Similar players").classes("text-lg font-bold")
+            ui.label("Cosine similarity on per-90 profile, same provider and role").classes("text-xs text-grey-7")
+            sim_box = ui.column().classes("w-full gap-0")
 
-    ui.label("Similar players").classes("text-xl font-bold mt-4")
-    sim_box = ui.column().classes("w-full")
+            def sims(all_seasons):
+                sim_box.clear()
+                if prof.role == "GK":
+                    return
+                s = report.similar_players(CON.cursor(), provider, comp, season, pid, all_seasons=all_seasons)
+                with sim_box:
+                    for r in s.itertuples():
+                        with ui.link(target=f"/player/{provider}/{r.competition_id}/{r.season_id}/{r.player_id}").classes("no-underline w-full py-1"):
+                            with ui.row().classes("items-center justify-between w-full no-wrap"):
+                                with ui.column().classes("gap-0 grow"):
+                                    ui.label(r.player_name).classes("font-bold text-primary")
+                                    ui.label(f"{r.team_name} \u00b7 {r.competition_name} {r.season_name}").classes("text-xs text-grey-7")
+                                ui.linear_progress(value=max(r.similarity, 0), show_value=False, size="8px").props("rounded").classes("w-24")
+                                ui.label(f"{r.similarity:.2f}").classes("text-sm w-10 text-right")
 
-    def sims(all_seasons):
-        sim_box.clear()
-        if prof.role == "GK":
-            return
-        s = report.similar_players(CON.cursor(), provider, comp, season, pid, all_seasons=all_seasons)
-        with sim_box:
-            with ui.grid(columns=2).classes("w-full"):
-                for r in s.itertuples():
-                    ui.link(f"{r.player_name} · {r.team_name} · {r.competition_name} {r.season_name}  ({r.similarity:.2f})",
-                            f"/player/{provider}/{r.competition_id}/{r.season_id}/{r.player_id}")
-
-    ui.toggle({False: "Same competition-season", True: f"All {provider} seasons"}, value=False, on_change=lambda e: sims(e.value))
-    sims(False)
+            ui.toggle({False: "Same competition-season", True: f"All {provider} seasons"}, value=False, on_change=lambda e: sims(e.value)).props("no-caps unelevated dense")
+            sims(False)
+        with ui.card():
+            ui.label("Where the value comes from").classes("text-lg font-bold")
+            ui.label("Summed VAEP by action start zone (attacking left to right)").classes("text-xs text-grey-7")
+            img(plots.vaep_zone_heatmap(acts, ""))
     footer()
 
 
 @ui.page("/compare")
 def compare(a: str = "", b: str = ""):
-    shell("Compare two players")
+    shell("Compare two players", "Percentiles are relative to each player's own peer group (role, provider, competition-season).")
     rows = q("select * from player_season_profile where role != 'GK' order by player_name")
     opts = {key(r): f"{r.player_name} · {r.competition_name} {r.season_name} ({r.role})" for r in rows.itertuples()}
     out = ui.column().classes("w-full")
@@ -193,7 +227,7 @@ def compare(a: str = "", b: str = ""):
         if not (sa.value and sb.value):
             return
         pa, pb = report.load_player(CON.cursor(), *parse(sa.value)), report.load_player(CON.cursor(), *parse(sb.value))
-        na, nb = pa[0].player_name.split()[-1], pb[0].player_name.split()[-1]
+        na, nb = pa[0].player_name, pb[0].player_name
         with out:
             if pa[0].provider != pb[0].provider:
                 ui.label("Different providers: percentiles are relative to each player's own peer group; do not read VAEP across providers.").classes("text-orange-9")

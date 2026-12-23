@@ -38,6 +38,7 @@ def shot_map_xg(shots, title, ax=None):
         g = shots[shots.is_goal == goal]
         pitch.scatter(g.x, g.y, ax=ax, s=g.xg_model * 900 + 10, edgecolors="tab:red" if goal else "tab:blue",
                       c="tab:red" if goal else "none", alpha=0.8, label="goal" if goal else "no goal")
+    ax.set_ylim(62, 106)  # crop the empty own half; shots are almost all inside the final 40 m
     if len(shots):
         ax.legend(loc="lower left", markerscale=0.5)
     ax.set_title(title, fontsize=10)
@@ -96,7 +97,8 @@ def pizza(pct, title, subtitle="", ax=None, kw_legend=True):
     else:
         baker.make_pizza(vals, ax=ax, **kw)
         fig = ax.figure
-    ax.set_title(f"{title}\n{subtitle}", fontsize=10, pad=18, color="#222222")
+    if title:
+        ax.set_title(f"{title}\n{subtitle}", fontsize=10, pad=18, color="#222222")
     if fig is not None and kw_legend:
         legend_groups(fig, 0.28, 0.02)
     return fig
