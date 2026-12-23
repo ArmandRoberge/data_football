@@ -41,6 +41,8 @@ Figures: `uv run python plots.py` writes the shot maps and the xG scatter to `re
 
 App (local only until the data licences allow redistribution): `uv run streamlit run app.py` (Rankings and Player pages); headless check: `uv run python test_app.py`.
 
+Rankings dashboard in dbt Charts (optional, local only; install once with `uv tool install dbt-charts`): `dct --no-send-anonymous-usage-stats serve` or `... render charts/rankings.yml --format png`. It reads `football.duckdb` through `dbt_charts.yml`; dbt Charts sends anonymous usage stats unless you pass that flag.
+
 Design and build steps: docs/PLAN.md
 
 ## Data

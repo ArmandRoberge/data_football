@@ -1,0 +1,5 @@
+# dbt Charts project anchor (https://docs.dbtcharts.com). Local only: dbt Charts Cloud cannot read .duckdb files.
+sources:
+  football:
+    type: duckdb
+    path: ./football.duckdb

@@ -1,0 +1,68 @@
+# Rankings view over player_season_ratings; mirrors the Streamlit Rankings page.
+# VAEP scales differ by provider: pick one competition-season and compare players within it only.
+title: Player rankings (non-penalty, per 90)
+width: 1100
+
+variables:
+  season:
+    input: select
+    default: Spanish first division 2017/2018 (wyscout)
+    options:
+      query: season_options
+
+queries:
+  season_options:
+    sql: |
+      select distinct competition_name || ' ' || season_name || ' (' || provider || ')' as value
+      from player_season_ratings order by 1
+  ranking:
+    sql: |
+      with rated as (select *, competition_name || ' ' || season_name || ' (' || provider || ')' as season_label
+                     from player_season_ratings)
+      select player_name, round(minutes) as minutes, actions,
+             round(xt_p90, 3) as xt_p90, round(vaep_offensive_p90, 3) as vaep_offensive_p90,
+             round(vaep_defensive_p90, 3) as vaep_defensive_p90, round(vaep_p90, 3) as vaep_p90
+      from rated
+      where {{ filter('season_label', season) }}
+      order by vaep_p90 desc
+  top15:
+    sql: |
+      with rated as (select *, competition_name || ' ' || season_name || ' (' || provider || ')' as season_label
+                     from player_season_ratings)
+      select player_name, round(vaep_p90, 3) as vaep_p90
+      from rated
+      where {{ filter('season_label', season) }}
+      order by vaep_p90 desc limit 15
+  xt_vs_vaep:
+    sql: |
+      with rated as (select *, competition_name || ' ' || season_name || ' (' || provider || ')' as season_label
+                     from player_season_ratings)
+      select player_name, xt_p90, vaep_p90
+      from rated
+      where {{ filter('season_label', season) }}
+
+charts:
+  top15_bar:
+    title: Top 15 by VAEP per 90
+    query: top15
+    type: bar
+    x: player_name
+    y: vaep_p90
+    sort: {by: vaep_p90, order: desc}
+    height: 660
+    style: {orientation: horizontal}
+  scatter:
+    title: xT vs VAEP per 90
+    query: xt_vs_vaep
+    type: scatter
+    x: xt_p90
+    y: vaep_p90
+    height: 660
+  table:
+    title: Ranking
+    query: ranking
+    type: table
+
+rows:
+  - cols: [top15_bar, scatter]
+  - table

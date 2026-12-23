@@ -40,3 +40,8 @@ Done: C1 (xT), C2 (VAEP), C3 (fct_action_values, player_season_ratings), C4 (app
   minutes (32) are ignored on both sides of the minutes-match test. Check: top of La Liga 2017/18 by VAEP p90 is Messi 1.11.
 - C4: plots.py now exposes functions (shot_map_all, shot_map_xg, xg_scatter, vaep_zone_heatmap) used by app.py; `python plots.py` still writes the PNGs.
   test_app.py (Streamlit AppTest, no extra dependency) checks load time < 5 s and that the ranking top row and a player's p90 numbers match SQL.
+- C5 (experiment, user-approved): dbt Charts 1.0.0 (beta) installed as a standalone tool (`uv tool install dbt-charts`), not a project dependency.
+  `dbt_charts.yml` declares football.duckdb as a direct duckdb source (no profiles.yml, so no DBT_PROFILES_DIR clash);
+  `charts/rankings.yml` has a season selector, top-15 bar, xT-vs-VAEP scatter and the ranking table. `dct validate --warehouse` passes, `dct render`
+  and `dct serve` work, and the numbers match the Streamlit Rankings page (La Liga 2017/18 top row: Messi, 3,127 min, VAEP/90 1.11). The Player page stays Streamlit.
+  `dct init` also installs agent skill files and edits .gitignore (renders/); the skill files were removed. dbt Charts sends anonymous usage stats unless `--no-send-anonymous-usage-stats` is passed.
