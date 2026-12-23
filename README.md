@@ -29,6 +29,16 @@ join dim_players p using (provider, player_id);
 ```
 Run it with `uv run python -c "import duckdb; print(duckdb.connect('football.duckdb').sql('...'))"` or any DuckDB client on `football.duckdb`.
 
+Own xG vs StatsBomb xG per player (StatsBomb shots, no penalties):
+```sql
+select p.player_name, count(*) as shots, sum(s.is_goal::int) as goals,
+       round(sum(s.xg_model), 2) as xg_model, round(sum(s.statsbomb_xg), 2) as statsbomb_xg
+from fct_shots s join dim_players p using (provider, player_id)
+where s.provider = 'statsbomb' and s.xg_model is not null
+group by all order by shots desc;
+```
+Figures: `uv run python plots.py` writes the shot maps and the xG scatter to `reports/`.
+
 Design and build steps: docs/PLAN.md
 
 ## Data
