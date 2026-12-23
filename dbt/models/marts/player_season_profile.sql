@@ -80,7 +80,7 @@ team_minutes as (
 base as (
     select
         r.provider, r.competition_id, r.season_id, r.competition_name, r.season_name, r.competition_type,
-        r.player_id, r.player_name, tm.team_id, t.team_name,
+        r.player_id, r.player_name, p.display_name, tm.team_id, t.team_name,
         floor(date_diff('day', p.birth_date, e.season_end) / 365.25)::int as age,
         r.minutes, pa.n_actions,
         case
