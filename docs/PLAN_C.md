@@ -45,3 +45,5 @@ Done: C1 (xT), C2 (VAEP), C3 (fct_action_values, player_season_ratings), C4 (app
   `charts/rankings.yml` has a season selector, top-15 bar, xT-vs-VAEP scatter and the ranking table. `dct validate --warehouse` passes, `dct render`
   and `dct serve` work, and the numbers match the Streamlit Rankings page (La Liga 2017/18 top row: Messi, 3,127 min, VAEP/90 1.11). The Player page stays Streamlit.
   `dct init` also installs agent skill files and edits .gitignore (renders/); the skill files were removed. dbt Charts sends anonymous usage stats unless `--no-send-anonymous-usage-stats` is passed.
+
+- Superseded: the Streamlit app (`app.py`, `test_app.py`, `streamlit` dependency) was replaced by the NiceGUI scouting app, see docs/PLAN_SCOUTING.md. The dbt Charts board is unchanged.
