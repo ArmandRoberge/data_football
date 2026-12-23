@@ -88,3 +88,21 @@ models:
           - accepted_values:
               arguments:
                 values: [league, tournament]
+  - name: player_season_profile
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - {name: player_id, data_tests: [not_null]}
+      - name: role
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [GK, DEF, MID, FWD]
+      - {name: minutes, data_tests: [not_null]}
+      - {name: goals_p90, data_tests: [not_null]}
+      - {name: xg_p90, data_tests: [not_null]}
+      - {name: passes_p90, data_tests: [not_null]}
+      - {name: pass_completion, data_tests: [not_null]}
+      - {name: key_passes_p90, data_tests: [not_null]}
+      - {name: tackles_p90, data_tests: [not_null]}
+      - {name: vaep_p90, data_tests: [not_null]}

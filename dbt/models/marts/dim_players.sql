@@ -1,4 +1,4 @@
-select provider, player_id, max(player_name) as player_name, max(nickname) as nickname
+select provider, player_id, max(player_name) as player_name, max(nickname) as nickname, max(birth_date) as birth_date
 from (
     select * from {{ ref('stg_statsbomb__players') }}
     union all by name
