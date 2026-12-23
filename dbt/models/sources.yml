@@ -23,3 +23,5 @@ sources:
       external_location: "../data/models/{name}.parquet"
     tables:
       - name: xg
+      - name: xt
+      - name: vaep

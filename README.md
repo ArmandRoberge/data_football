@@ -8,10 +8,14 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 itself). Need
 ```
 uv sync
 uv run python ingest.py                          # ~12 min: StatsBomb + Wyscout -> data/raw/<provider>/*.parquet
-cd dbt && uv run dbt build --profiles-dir .      # builds ../football.duckdb and runs all tests (xg_model still null)
-cd .. && uv run python train_xg.py               # xG models -> data/models/xg.parquet, reports/
-cd dbt && uv run dbt build --profiles-dir .      # second build fills fct_shots.xg_model
+cd dbt && uv run dbt build --profiles-dir .      # builds ../football.duckdb and runs all tests (model columns still null)
+cd .. && uv run python train_xg.py               # xG -> data/models/xg.parquet, reports/xg_*
+uv run python train_xt.py                        # expected threat -> data/models/xt.parquet
+uv run python vaep_data.py && uv run python train_vaep.py   # VAEP -> data/models/vaep.parquet, reports/vaep_*
+cd dbt && uv run dbt build --profiles-dir .      # second build fills xg_model, xt_value, vaep_value
 ```
+VAEP scales differ by provider (its 10-action horizon covers less game time in StatsBomb): compare players within one provider only.
+
 `--profiles-dir .` keeps dbt from picking up a `DBT_PROFILES_DIR` set elsewhere. Competitions are listed in `config.yml`; `ingest.py --dry-run` lists the games.
 
 Every shot with context:

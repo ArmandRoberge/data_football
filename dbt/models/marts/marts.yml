@@ -72,3 +72,9 @@ models:
               arguments:
                 values: [shot, shot_freekick]
       # previous_action_type is null only for a game's first action
+  - name: fct_action_values
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - name: game_id
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_games'), field: game_id}}}]
+      - {name: action_id, data_tests: [not_null]}
