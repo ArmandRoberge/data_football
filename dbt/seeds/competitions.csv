@@ -1,0 +1,10 @@
+provider,competition_id,season_id,competition_name,season_name,competition_type
+statsbomb,9,281,1. Bundesliga,2023/2024,league
+statsbomb,55,282,UEFA Euro,2024,tournament
+wyscout,28,10078,World Cup,2018,tournament
+wyscout,102,9291,European Championship,2016,tournament
+wyscout,364,181150,English first division,2017/2018,league
+wyscout,412,181189,French first division,2017/2018,league
+wyscout,426,181137,German first division,2017/2018,league
+wyscout,524,181248,Italian first division,2017/2018,league
+wyscout,795,181144,Spanish first division,2017/2018,league

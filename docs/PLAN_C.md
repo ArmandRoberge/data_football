@@ -22,7 +22,7 @@ Traps: never rate an action with a model that saw its game; rank within one prov
 only; show offensive and defensive VAEP separately; non-penalty ratings; app stays local (data licences).
 
 ## Status and deviations (added by the implementation session)
-Done: C1 (xT), C2 (VAEP), and the fct_action_values part of C3. Remaining: player_season_ratings (C3), app (C4).
+Done: C1 (xT), C2 (VAEP), C3 (fct_action_values, player_season_ratings). Remaining: app (C4).
 - Three scripts instead of value_actions.py: train_xt.py, vaep_data.py (features, labels), train_vaep.py (models, values).
 - xT is null (not 0) outside successful pass/dribble/cross; negative for backward moves.
 - Wyscout is cross-fitted with 5 folds by game_id (text: 2); StatsBomb is rated by a model fit on all Wyscout.
@@ -35,3 +35,6 @@ Done: C1 (xT), C2 (VAEP), and the fct_action_values part of C3. Remaining: playe
 - The VAEP 10-action horizon spans less game time in StatsBomb (more actions per game), so StatsBomb probabilities are
   over-predicted; compare players within one provider only.
 - StatsBomb Bundesliga 2023/24 contains only Leverkusen's 34 games (16 players reach 900 minutes).
+- C3: competition names/types come from the seed dbt/seeds/competitions.csv; thresholds are dbt vars (900 / 270).
+  player_season_ratings is player x competition-season (a player moving teams mid-season is one row). Wyscout rows with null
+  minutes (32) are ignored on both sides of the minutes-match test. Check: top of La Liga 2017/18 by VAEP p90 is Messi 1.11.

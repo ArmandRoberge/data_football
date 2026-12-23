@@ -78,3 +78,13 @@ models:
       - name: game_id
         data_tests: [not_null, {relationships: {arguments: {to: ref('dim_games'), field: game_id}}}]
       - {name: action_id, data_tests: [not_null]}
+  - name: player_season_ratings
+    columns:
+      - {name: provider, data_tests: [not_null]}
+      - {name: player_id, data_tests: [not_null]}
+      - {name: minutes, data_tests: [not_null]}
+      - name: competition_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [league, tournament]

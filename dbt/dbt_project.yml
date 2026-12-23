@@ -6,3 +6,7 @@ models:
   football:
     marts:
       +materialized: table
+
+vars:
+  min_minutes_league: 900
+  min_minutes_tournament: 270
