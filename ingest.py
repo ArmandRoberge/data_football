@@ -2,6 +2,7 @@
 import argparse
 import glob
 import json
+import re
 import sys
 import warnings
 from pathlib import Path
@@ -64,6 +65,12 @@ def wyscout_games(cfg):
     return loader, games
 
 
+def unescape_names(teams):
+    """Wyscout team names carry literal \\uXXXX escapes (e.g. 1. FC K\\u00f6ln); decode them."""
+    teams["team_name"] = teams.team_name.map(lambda s: re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), s))
+    return teams
+
+
 def check_goals(games, actions):
     """Goals per game/team: own successful shots + opponent own goals must equal the official score."""
     a = actions[actions.period_id != 5]
@@ -102,7 +109,7 @@ def ingest(provider, cfg, dry_run):
 
     tables = {
         "games": games.sort_values("game_id"),
-        "teams": pd.concat(teams).drop_duplicates("team_id").sort_values("team_id"),
+        "teams": unescape_names(pd.concat(teams).drop_duplicates("team_id").sort_values("team_id")),
         "players": pd.concat(players).sort_values(["game_id", "player_id"]),
         "events": pd.concat(events).sort_values(EVENT_SORT[provider]),
         "actions": pd.concat(actions).sort_values(["game_id", "action_id"]),
