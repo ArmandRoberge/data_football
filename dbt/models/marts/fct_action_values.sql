@@ -16,8 +16,8 @@ select
     t.xt_value,
     v.p_scores,
     v.p_concedes,
-    v.offensive_value,
-    v.defensive_value,
+    v.offensive_value as vaep_offensive,
+    v.defensive_value as vaep_defensive,
     v.vaep_value
 from {{ ref('fct_actions') }} a
 left join {{ source('models', 'xt') }} t using (provider, game_id, action_id)
@@ -26,8 +26,8 @@ left join {{ source('models', 'vaep') }} v using (provider, game_id, action_id)
     cast(null as double) as xt_value,
     cast(null as double) as p_scores,
     cast(null as double) as p_concedes,
-    cast(null as double) as offensive_value,
-    cast(null as double) as defensive_value,
+    cast(null as double) as vaep_offensive,
+    cast(null as double) as vaep_defensive,
     cast(null as double) as vaep_value
 from {{ ref('fct_actions') }} a
 {% endif %}

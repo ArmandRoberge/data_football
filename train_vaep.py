@@ -7,7 +7,7 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sklearn.calibration import calibration_curve
-from sklearn.metrics import brier_score_loss, log_loss
+from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.model_selection import GroupKFold
 from socceraction.vaep import formula
 from xgboost import XGBClassifier
@@ -37,9 +37,9 @@ for data, mask in [("Wyscout held-out", wy), ("StatsBomb", ~wy)]:
     for label in ["scores", "concedes"]:
         y, p = labels[label].to_numpy()[mask], proba[label][mask]
         base = np.full(len(y), labels[label].to_numpy()[wy].mean())
-        rows += [(data, label, name, len(y), y.sum(), log_loss(y, q), brier_score_loss(y, q))
+        rows += [(data, label, name, len(y), y.sum(), log_loss(y, q), brier_score_loss(y, q), roc_auc_score(y, q))
                  for name, q in [("constant Wyscout rate", base), ("xgboost", p)]]
-table = pd.DataFrame(rows, columns=["evaluated on", "label", "model", "actions", "positives", "log loss", "Brier"])
+table = pd.DataFrame(rows, columns=["evaluated on", "label", "model", "actions", "positives", "log loss", "Brier", "AUC"])
 md = "# VAEP model metrics\nxgboost (100 trees, depth 3) trained on Wyscout; Wyscout rows are 5-fold GroupKFold by game_id, "
 md += "StatsBomb rows use a model fit on all Wyscout. Lower is better. Providers are not comparable (definition drift).\n\n"
 md += table.to_markdown(index=False, floatfmt=".5f") + "\n"
@@ -72,4 +72,17 @@ for _, g in actions.groupby(["provider", "game_id"], sort=False):
 values = pd.concat([actions[KEYS + ["p_scores", "p_concedes"]], pd.concat(parts, ignore_index=True)], axis=1)
 values.to_parquet("data/models/vaep.parquet", index=False)
 print(f"data/models/vaep.parquet: {len(values)} rows")
+
+# summed VAEP per team-game should track goal difference
+con = duckdb.connect("football.duckdb", read_only=True)
+tg = values.assign(team_id=actions.team_id).groupby(["provider", "game_id", "team_id"]).vaep_value.sum().reset_index()
+gd = con.sql("""
+    select provider, game_id, home_team_id as team_id, home_score - away_score as goal_diff from dim_games
+    union all select provider, game_id, away_team_id, away_score - home_score from dim_games""").df()
+tg = tg.merge(gd, on=["provider", "game_id", "team_id"])
+corr = tg.groupby("provider").apply(lambda d: d.vaep_value.corr(d.goal_diff), include_groups=False)
+with open("reports/vaep_metrics.md", "a") as f:
+    f.write("\nCorrelation of summed VAEP per team-game with goal difference: "
+            + ", ".join(f"{p} r={r:.3f} (n={(tg.provider == p).sum()})" for p, r in corr.items()) + "\n")
+print(corr.round(3).to_dict())
 print(values.groupby("provider")[["offensive_value", "defensive_value", "vaep_value"]].sum().round(1))

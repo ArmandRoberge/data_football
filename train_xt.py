@@ -2,7 +2,12 @@
 from pathlib import Path
 
 import duckdb
+import matplotlib
 import numpy as np
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from mplsoccer import Pitch
 from socceraction.xthreat import ExpectedThreat
 
 con = duckdb.connect("football.duckdb", read_only=True)
@@ -19,6 +24,13 @@ print(f"data/models/xt.parquet: {len(actions)} rows, {actions.xt_value.notna().s
 # xT.xT is (w, l): row 0 is y=0, column 0 is x=0. Own goal is x=0, opponent goal x=105.
 print("grid mean by x column (own goal -> opponent goal):")
 print(np.round(xt.xT.mean(axis=0), 3))
+
+pitch = Pitch(pitch_type="custom", pitch_length=105, pitch_width=68, line_color="white", linewidth=1)
+fig, ax = pitch.draw(figsize=(9, 6))
+im = ax.imshow(xt.xT, extent=(0, 105, 0, 68), origin="lower", cmap="magma", zorder=0.5)  # row 0 is y=0
+fig.colorbar(im, ax=ax, shrink=0.7, label="xT")
+ax.set_title("Expected threat grid (16x12, fit on Wyscout); attacking left to right")
+fig.savefig("reports/xt_grid.png", dpi=120, bbox_inches="tight")
 
 per90 = con.sql("""
     select provider, player_id, sum(minutes_played) as minutes from fct_player_minutes group by all

@@ -1,21 +1,37 @@
-# Phase C: action values (xT and VAEP)
-Value every on-ball action: xT (grid model) and VAEP (two xgboost classifiers), fit on Wyscout, StatsBomb reported separately.
+# Phase C: action value and player ratings
+Value every on-ball action with xT then VAEP, aggregate to player-season ratings per 90, ship a local Streamlit app.
+New dependencies allowed: xgboost, streamlit. Nothing else without asking.
 
-## Steps (each Check must pass before the next)
-C1. train_xt.py: socceraction ExpectedThreat (16x12 grid) fit on Wyscout SPADL actions (excl. period 5);
-    rate every action of both providers -> data/models/xt.parquet (provider, game_id, action_id, xt_value),
-    grid -> data/models/xt_grid.json.
-    Check: grid rises toward the opponent goal; top players by xT per 90 (min 900 min) look sensible.
-C2. VAEP features and labels: socceraction.vaep features (game state of the last 3 actions) and labels
-    (scores / concedes within the next 10 actions) on both providers.
-    Check: label rates plausible; features have no nulls beyond the first actions of a game.
-C3. train_vaep.py: two xgboost classifiers (scores, concedes) trained on Wyscout, GroupKFold by game_id;
-    vaep_value per action with socceraction's formula; Wyscout held-out and StatsBomb reported separately.
-    Check: reports/vaep_metrics.md (log loss, Brier) + calibration plot; data/models/vaep.parquet.
-C4. dbt: source + fct_action_values (xt_value, vaep_value per action, provider); tests; README.
-    Check: dbt build green; one query compares xT and VAEP per player per 90.
+C1. value_actions.py: socceraction xthreat.ExpectedThreat (default grid) fitted on Wyscout SPADL actions;
+    rate successful moves (pass, cross, dribble) for both providers. Save grid + per-action xT to data/models/.
+    Check: reports/xt_grid.png rises towards goal; only successful moves have non-zero xT.
+C2. Same script: vaep.VAEP(nb_prev_actions=3); compute_features + compute_labels per game; fit with xgboost.
+    Cross-fit Wyscout in 2 folds by game_id; rate StatsBomb with a model trained on all Wyscout.
+    Check: reports/vaep_metrics.md from VAEP.score; summed VAEP per team-game correlates with goal difference.
+C3. dbt: action values as a source; fct_action_values keyed on action_id (xt_value, vaep_offensive,
+    vaep_defensive, vaep_value); player_season_ratings per player x competition-season: minutes, actions,
+    xT and VAEP per 90, non-penalty. Minutes threshold as dbt var (900 leagues, 270 tournaments).
+    Check: unique action_id; no player under threshold; minutes match fct_player_minutes.
+C4. app.py (streamlit, DuckDB read-only), two pages:
+    Rankings: player_season_ratings sorted by VAEP per 90; filters provider, competition-season, minutes.
+    Player: shot map with xg_model, VAEP heatmap by action start zone, totals vs competition median.
+    Reuse figure functions from plots.py.
+    Check: loads in under 5 s; one player's numbers match a direct SQL query.
 
-## Traps
-Split by game, never by action. Wyscout and StatsBomb are separate evaluations (definition drift).
-xT needs left-to-right SPADL (done in ingest). Same two-build bootstrap as xg_model: dbt reads model files.
-Per-90 uses fct_player_minutes (Wyscout minutes are null for 32 rows). No dependencies beyond xgboost.
+Traps: never rate an action with a model that saw its game; rank within one provider and competition-season
+only; show offensive and defensive VAEP separately; non-penalty ratings; app stays local (data licences).
+
+## Status and deviations (added by the implementation session)
+Done: C1 (xT), C2 (VAEP), and the fct_action_values part of C3. Remaining: player_season_ratings (C3), app (C4).
+- Three scripts instead of value_actions.py: train_xt.py, vaep_data.py (features, labels), train_vaep.py (models, values).
+- xT is null (not 0) outside successful pass/dribble/cross; negative for backward moves.
+- Wyscout is cross-fitted with 5 folds by game_id (text: 2); StatsBomb is rated by a model fit on all Wyscout.
+- VAEP drops the actiontype_result_onehot feature set (157 features instead of 568) to fit in 8.6 GB RAM.
+- VAEP values use socceraction's formula.value per game on our own probabilities, not VAEP.score/rate; metrics are
+  sklearn log loss, Brier and AUC.
+- Actions are flipped left-to-right at ingest; vaep_data.py un-flips away-team actions before computing VAEP features.
+- Keys are (provider, game_id, action_id): action_id is unique only within a game. Period 5 has no VAEP values.
+- fct_action_values also exposes p_scores and p_concedes.
+- The VAEP 10-action horizon spans less game time in StatsBomb (more actions per game), so StatsBomb probabilities are
+  over-predicted; compare players within one provider only.
+- StatsBomb Bundesliga 2023/24 contains only Leverkusen's 34 games (16 players reach 900 minutes).

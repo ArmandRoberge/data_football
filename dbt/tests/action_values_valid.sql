@@ -8,7 +8,7 @@ select 'probability' from {{ ref('fct_action_values') }}
 where p_scores not between 0 and 1 or p_concedes not between 0 and 1
 union all
 select 'vaep_sum' from {{ ref('fct_action_values') }}
-where abs(vaep_value - (offensive_value + defensive_value)) > 1e-6
+where abs(vaep_value - (vaep_offensive + vaep_defensive)) > 1e-6
 union all
 select 'vaep_missing' from {{ ref('fct_action_values') }} v
 join {{ ref('fct_actions') }} a using (provider, game_id, action_id)
